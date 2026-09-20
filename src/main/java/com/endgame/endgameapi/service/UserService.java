@@ -22,6 +22,10 @@ public class UserService {
 
         String trimmedUsername = newUsername.trim();
 
+        if (trimmedUsername.length() < 3 || trimmedUsername.length() > 30) {
+            throw new IllegalArgumentException("Username must be between 3 and 30 characters.");
+        }
+
         userRepository.findByUsername(trimmedUsername).ifPresent(existingUser -> {
             if (!existingUser.getId().equals(userId)) {
                 throw new IllegalArgumentException("User name already taken !");
