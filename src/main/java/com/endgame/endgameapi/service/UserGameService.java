@@ -23,12 +23,13 @@ public class UserGameService {
     }
 
 
-    public boolean removeUserGame(Long id) {
-        if (userGameRepository.existsById(id)) {
-            userGameRepository.deleteById(id);
-            return true;
+    public boolean removeFromUserList(Long userId, Long gameId) {
+        Optional<UserGame> userGame = userGameRepository.findByUserIdAndGameId(userId, gameId);
+        if (userGame.isEmpty()) {
+            return false;
         }
-        return false;
+        userGameRepository.delete(userGame.get());
+        return true;
     }
 
     public void addToUserList(Long userId, Long gameId, GameStatus gameStatus) {

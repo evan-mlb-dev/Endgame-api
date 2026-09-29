@@ -92,4 +92,13 @@ public class UserGameController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+
+    @DeleteMapping("/{gameId}")
+    public ResponseEntity<?> removeUserGame(@AuthenticationPrincipal User user, @PathVariable Long gameId) {
+        if (!userGameService.removeFromUserList(user.getId(), gameId)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(String.format("Game %d not found in user list.", gameId));
+        }
+        return ResponseEntity.noContent().build();
+    }
 }
