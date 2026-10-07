@@ -1,5 +1,7 @@
 package com.endgame.endgameapi.controller;
 
+import com.endgame.endgameapi.dto.ReorderRequest;
+import com.endgame.endgameapi.dto.UpdateProgressRequest;
 import com.endgame.endgameapi.dto.UserGameResponseDto;
 import com.endgame.endgameapi.model.GameStatus;
 import com.endgame.endgameapi.model.User;
@@ -91,6 +93,31 @@ public class UserGameController {
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PutMapping("/order")
+    public ResponseEntity<?> reorder(@AuthenticationPrincipal User user, @RequestBody ReorderRequest request) {
+        try {
+            userGameService.reorder(user.getId(), request.gameIds());
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{gameId}/progress")
+    public ResponseEntity<?> updateProgress(@AuthenticationPrincipal User user,
+                                            @PathVariable Long gameId,
+                                            @RequestBody UpdateProgressRequest request) {
+        try {
+            if (!userGameService.updateProgress(user.getId(), gameId, request.progress())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(String.format("Game %d not found in user list.", gameId));
+            }
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @DeleteMapping("/{gameId}")

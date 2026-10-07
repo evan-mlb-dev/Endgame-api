@@ -40,6 +40,14 @@ public class UserGame {
 
     private Integer personalRating;
 
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    @Builder.Default
+    private Integer progress = 0;
+
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    @Builder.Default
+    private Integer position = 0;
+
     private LocalDateTime createdAt;
 
     @PrePersist

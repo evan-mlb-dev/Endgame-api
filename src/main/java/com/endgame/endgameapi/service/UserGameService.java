@@ -23,6 +23,18 @@ public class UserGameService {
     }
 
 
+    public boolean updateProgress(Long userId, Long gameId, Integer progress) {
+        if (progress == null || progress < 0 || progress > 100) {
+            throw new IllegalArgumentException("Progress must be between 0 and 100.");
+        }
+        Optional<UserGame> userGame = userGameRepository.findByUserIdAndGameId(userId, gameId);
+        if (userGame.isEmpty()) {
+            return false;
+        }
+        userGame.get().setProgress(progress);
+        return true;
+    }
+
     public boolean removeFromUserList(Long userId, Long gameId) {
         Optional<UserGame> userGame = userGameRepository.findByUserIdAndGameId(userId, gameId);
         if (userGame.isEmpty()) {
@@ -44,7 +56,28 @@ public class UserGameService {
     }
 
     private void updateUserGameStatus(UserGame userGame, GameStatus gameStatus) {
+        if (userGame.getStatus() != gameStatus) {
+            userGame.setPosition(nextPosition(userGame.getUserId(), gameStatus));
+        }
         userGame.setStatus(gameStatus);
+    }
+
+    private int nextPosition(Long userId, GameStatus status) {
+        return userGameRepository.findMaxPosition(userId, status) + 1;
+    }
+
+    public void reorder(Long userId, List<Long> gameIds) {
+        if (gameIds == null || gameIds.isEmpty()) {
+            throw new IllegalArgumentException("Game ids are required.");
+        }
+        Map<Long, UserGame> userGames = userGameRepository.findByUserIdAndGameIdIn(userId, gameIds).stream()
+                .collect(Collectors.toMap(UserGame::getGameId, userGame -> userGame));
+        for (int i = 0; i < gameIds.size(); i++) {
+            UserGame userGame = userGames.get(gameIds.get(i));
+            if (userGame != null) {
+                userGame.setPosition(i);
+            }
+        }
     }
 
     public void createUserGame(Long userId, UserGameDTO dto) {
@@ -52,6 +85,7 @@ public class UserGameService {
                 .userId(userId)
                 .gameId(dto.gameId())
                 .status(dto.status())
+                .position(nextPosition(userId, dto.status()))
                 .build();
         userGameRepository.save(newGame);
     }
