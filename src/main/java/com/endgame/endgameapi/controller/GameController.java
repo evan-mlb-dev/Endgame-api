@@ -1,9 +1,11 @@
 package com.endgame.endgameapi.controller;
 
+import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Game;
 import com.endgame.endgameapi.service.GameService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +26,13 @@ public class GameController {
     public ResponseEntity<List<Game>> getByIds(@RequestParam(name = "ids", required = false) List<Long> ids) {
         List<Game> games = gameService.getGameList(ids);
         return ResponseEntity.ok(games);
+    }
+
+    @GetMapping("/{id}/time-to-beat")
+    public ResponseEntity<TimeToBeatDto> getTimeToBeat(@PathVariable Long id) {
+        return gameService.getTimeToBeat(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/50R")

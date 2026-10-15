@@ -2,6 +2,7 @@ package com.endgame.endgameapi.model;
 
 import com.endgame.endgameapi.controller.RawgController;
 import com.endgame.endgameapi.dto.GameDTO;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -54,7 +55,12 @@ public class Game {
 
     private String released;
 
-    private Double HowLongToBeat;
+    private Integer timeToBeatMain;
+
+    private Integer timeToBeatCompletionist;
+
+    @JsonIgnore
+    private LocalDateTime timeToBeatCheckedAt;
 
     private LocalDateTime createdAt;
 

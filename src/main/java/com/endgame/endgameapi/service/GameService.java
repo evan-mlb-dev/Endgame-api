@@ -1,19 +1,52 @@
 package com.endgame.endgameapi.service;
 
+import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Game;
 import com.endgame.endgameapi.repository.GameRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class GameService {
 
-    private final GameRepository gameRepository;
+    private static final Logger logger = LoggerFactory.getLogger(GameService.class);
 
-    public GameService(GameRepository gameRepository) {
+    private final GameRepository gameRepository;
+    private final IgdbService igdbService;
+
+    public GameService(GameRepository gameRepository, IgdbService igdbService) {
         this.gameRepository = gameRepository;
+        this.igdbService = igdbService;
+    }
+
+    public Optional<TimeToBeatDto> getTimeToBeat(Long gameId) {
+        return gameRepository.findById(gameId).map(game -> {
+            if (igdbService.isEnabled() && needsTimeToBeatRefresh(game)) {
+                try {
+                    Optional<TimeToBeatDto> found = igdbService.findTimeToBeat(game.getName(), game.getReleased());
+                    game.setTimeToBeatMain(found.map(TimeToBeatDto::main).orElse(null));
+                    game.setTimeToBeatCompletionist(found.map(TimeToBeatDto::completionist).orElse(null));
+                    game.setTimeToBeatCheckedAt(LocalDateTime.now());
+                    gameRepository.save(game);
+                } catch (RuntimeException e) {
+                    logger.warn("IGDB time to beat lookup failed for game {}: {}", gameId, e.getMessage());
+                }
+            }
+            return new TimeToBeatDto(game.getTimeToBeatMain(), game.getTimeToBeatCompletionist());
+        });
+    }
+
+    private boolean needsTimeToBeatRefresh(Game game) {
+        LocalDateTime checkedAt = game.getTimeToBeatCheckedAt();
+        if (checkedAt == null) return true;
+        boolean missing = game.getTimeToBeatMain() == null && game.getTimeToBeatCompletionist() == null;
+        return missing && checkedAt.isBefore(LocalDateTime.now().minusDays(7));
     }
 
     public boolean exist(Long gameId) {
