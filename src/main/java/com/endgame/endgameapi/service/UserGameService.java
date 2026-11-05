@@ -1,12 +1,14 @@
 package com.endgame.endgameapi.service;
 
 import com.endgame.endgameapi.dto.UserGameDTO;
+import com.endgame.endgameapi.model.GameGoal;
 import com.endgame.endgameapi.model.GameStatus;
 import com.endgame.endgameapi.model.UserGame;
 import com.endgame.endgameapi.repository.UserGameRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +37,36 @@ public class UserGameService {
         return true;
     }
 
+    public boolean updateGoal(Long userId, Long gameId, GameGoal goal) {
+        if (goal == null) {
+            throw new IllegalArgumentException("Goal is required.");
+        }
+        Optional<UserGame> userGame = userGameRepository.findByUserIdAndGameId(userId, gameId);
+        if (userGame.isEmpty()) {
+            return false;
+        }
+        userGame.get().setGoal(goal);
+        return true;
+    }
+
+    public boolean updateCompletedAt(Long userId, Long gameId, LocalDate completedAt) {
+        if (completedAt == null) {
+            throw new IllegalArgumentException("Completion date is required.");
+        }
+        if (completedAt.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Completion date can't be in the future.");
+        }
+        Optional<UserGame> userGame = userGameRepository.findByUserIdAndGameId(userId, gameId);
+        if (userGame.isEmpty()) {
+            return false;
+        }
+        if (userGame.get().getStatus() != GameStatus.COMPLETED) {
+            throw new IllegalArgumentException("Game is not completed.");
+        }
+        userGame.get().setCompletedAt(completedAt);
+        return true;
+    }
+
     public boolean removeFromUserList(Long userId, Long gameId) {
         Optional<UserGame> userGame = userGameRepository.findByUserIdAndGameId(userId, gameId);
         if (userGame.isEmpty()) {
@@ -58,6 +90,7 @@ public class UserGameService {
     private void updateUserGameStatus(UserGame userGame, GameStatus gameStatus) {
         if (userGame.getStatus() != gameStatus) {
             userGame.setPosition(nextPosition(userGame.getUserId(), gameStatus));
+            userGame.setCompletedAt(gameStatus == GameStatus.COMPLETED ? LocalDate.now() : null);
         }
         userGame.setStatus(gameStatus);
     }
@@ -86,6 +119,7 @@ public class UserGameService {
                 .gameId(dto.gameId())
                 .status(dto.status())
                 .position(nextPosition(userId, dto.status()))
+                .completedAt(dto.status() == GameStatus.COMPLETED ? LocalDate.now() : null)
                 .build();
         userGameRepository.save(newGame);
     }

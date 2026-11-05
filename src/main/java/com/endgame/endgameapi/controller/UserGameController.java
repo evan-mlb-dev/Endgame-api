@@ -1,6 +1,8 @@
 package com.endgame.endgameapi.controller;
 
 import com.endgame.endgameapi.dto.ReorderRequest;
+import com.endgame.endgameapi.dto.UpdateCompletedAtRequest;
+import com.endgame.endgameapi.dto.UpdateGoalRequest;
 import com.endgame.endgameapi.dto.UpdateProgressRequest;
 import com.endgame.endgameapi.dto.UserGameResponseDto;
 import com.endgame.endgameapi.model.GameStatus;
@@ -111,6 +113,36 @@ public class UserGameController {
                                             @RequestBody UpdateProgressRequest request) {
         try {
             if (!userGameService.updateProgress(user.getId(), gameId, request.progress())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(String.format("Game %d not found in user list.", gameId));
+            }
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{gameId}/goal")
+    public ResponseEntity<?> updateGoal(@AuthenticationPrincipal User user,
+                                        @PathVariable Long gameId,
+                                        @RequestBody UpdateGoalRequest request) {
+        try {
+            if (!userGameService.updateGoal(user.getId(), gameId, request.goal())) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(String.format("Game %d not found in user list.", gameId));
+            }
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{gameId}/completed-at")
+    public ResponseEntity<?> updateCompletedAt(@AuthenticationPrincipal User user,
+                                               @PathVariable Long gameId,
+                                               @RequestBody UpdateCompletedAtRequest request) {
+        try {
+            if (!userGameService.updateCompletedAt(user.getId(), gameId, request.completedAt())) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(String.format("Game %d not found in user list.", gameId));
             }

@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -47,6 +48,13 @@ public class UserGame {
     @Column(nullable = false, columnDefinition = "integer default 0")
     @Builder.Default
     private Integer position = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20) default 'STORY'")
+    @Builder.Default
+    private GameGoal goal = GameGoal.STORY;
+
+    private LocalDate completedAt;
 
     private LocalDateTime createdAt;
 
