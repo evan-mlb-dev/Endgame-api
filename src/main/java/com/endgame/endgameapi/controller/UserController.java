@@ -32,7 +32,7 @@ public class UserController {
         try {
             User updatedUser = userService.updateUsername(currentUser.getId(), request.username());
             String token = jwtService.generateToken(updatedUser);
-            return ResponseEntity.ok(new AuthResponse(token, updatedUser.getUsername(), "ROLE_USER"));
+            return ResponseEntity.ok(new AuthResponse(token, updatedUser.getUsername(), "ROLE_" + updatedUser.getRole().name()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

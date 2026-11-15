@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +55,7 @@ public class AuthService {
         userRepository.save(user);
 
         String token = jwtService.generateToken(user);
-        return new AuthResponse(token, user.getUsername(), "ROLE_USER");
+        return new AuthResponse(token, user.getUsername(), roleOf(user));
     }
 
     public AuthResponse login(RegisterRequest request) {
@@ -67,7 +68,7 @@ public class AuthService {
 
         if (principal instanceof User user) {
             String token = jwtService.generateToken(user);
-            return new AuthResponse(token, user.getUsername(), "ROLE_USER");
+            return new AuthResponse(token, user.getUsername(), roleOf(user));
         } else {
             throw new IllegalStateException("Authentication principal is not valid");
         }
@@ -94,6 +95,9 @@ public class AuthService {
         }
 
         GoogleIdToken.Payload payload = idToken.getPayload();
+        if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
+            throw new IllegalArgumentException("Google email is not verified");
+        }
         String email = payload.getEmail();
         String name = (String) payload.get("name");
 
@@ -109,15 +113,34 @@ public class AuthService {
         String jwt = jwtService.generateToken(user);
 
         log.info("Google authentication successful for user: {}", user.getUsername());
-        return new AuthResponse(jwt, user.getUsername(), "ROLE_USER");
+        return new AuthResponse(jwt, user.getUsername(), roleOf(user));
     }
 
     private User createUserFromGoogle(String email, String name) {
         User newUser = new User();
         newUser.setEmail(email);
-        newUser.setUsername(name != null ? name : email.split("@")[0]);
+        newUser.setUsername(uniqueUsername(name != null && !name.isBlank() ? name : email.split("@")[0]));
         newUser.setRole(Role.USER);
         newUser.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
         return userRepository.save(newUser);
+    }
+
+    private String uniqueUsername(String source) {
+        String base = source.trim().replaceAll("\\s+", " ");
+        if (base.length() > 25) {
+            base = base.substring(0, 25).trim();
+        }
+        if (base.length() < 3) {
+            base = "player";
+        }
+        String candidate = base;
+        while (userRepository.findByUsername(candidate).isPresent()) {
+            candidate = base + ThreadLocalRandom.current().nextInt(1000, 10000);
+        }
+        return candidate;
+    }
+
+    private String roleOf(User user) {
+        return "ROLE_" + user.getRole().name();
     }
 }
