@@ -28,8 +28,11 @@ public class Game {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true, nullable = false)
+    @Column(unique = true)
     private Long rawgId;
+
+    @Column(unique = true)
+    private Long igdbId;
 
     @Column(nullable = false)
     private String name;
@@ -55,6 +58,16 @@ public class Game {
 
     private String released;
 
+    @JsonIgnore
+    @Builder.Default
+    @Column(columnDefinition = "boolean default false not null")
+    private boolean adult = false;
+
+    @JsonIgnore
+    @Builder.Default
+    @Column(columnDefinition = "boolean default false not null")
+    private boolean banned = false;
+
     private Integer timeToBeatMain;
 
     private Integer timeToBeatCompletionist;
@@ -71,8 +84,8 @@ public class Game {
         this.rating = dto.getRating();
         this.playtime = dto.getPlaytime();
         this.released = dto.getReleased();
-        this.genres = dto.getGenres();
-        this.tags = dto.getTags();
+        this.genres = new ArrayList<>(dto.getGenres());
+        this.tags = new ArrayList<>(dto.getTags());
     }
 
     @PrePersist

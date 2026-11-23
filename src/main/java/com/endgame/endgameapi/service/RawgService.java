@@ -10,7 +10,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class RawgService {
@@ -18,14 +23,18 @@ public class RawgService {
     private static final Logger logger = LoggerFactory.getLogger(RawgService.class);
 
     private final RestClient restClient;
+    private static final int MIN_EROTIC_NAME_LENGTH = 8;
+
     private final GameRepository gameRepository;
+    private final IgdbService igdbService;
     private final String baseUrl = "https://api.rawg.io/api/games";
     @Value("${RAWG.API.KEY}")
     private String apiKey;
 
-    public RawgService(GameRepository gameRepository) {
+    public RawgService(GameRepository gameRepository, IgdbService igdbService) {
         this.restClient = RestClient.create();
         this.gameRepository = gameRepository;
+        this.igdbService = igdbService;
     }
 
     public List<GameDTO> searchGames(String search) {
@@ -51,7 +60,48 @@ public class RawgService {
     }
 
     public int feedGames(int page, int pageSize) {
-        List<GameDTO> gameDTOS = getGames(page, pageSize);
+        return saveGames(getGames(page, pageSize)).size();
+    }
+
+    public List<Game> importSearch(String search, int limit) {
+        RawgResponseDTO response = restClient.get()
+                .uri(baseUrl + "?key={key}&search={search}&page_size={size}", apiKey, search, limit)
+                .retrieve()
+                .body(RawgResponseDTO.class);
+
+        if (response == null || response.getResults() == null) {
+            return List.of();
+        }
+        return saveGames(response.getResults());
+    }
+
+    public int feedRecentGames(int days, int pages) {
+        LocalDate today = LocalDate.now();
+        String dates = today.minusDays(days) + "," + today;
+        int processed = 0;
+
+        for (int page = 1; page <= pages; page++) {
+            String url = String.format("%s?key=%s&dates=%s&ordering=-added&page=%d&page_size=40", baseUrl, apiKey, dates, page);
+            RawgResponseDTO response = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(RawgResponseDTO.class);
+
+            if (response == null || response.getResults() == null || response.getResults().isEmpty()) {
+                break;
+            }
+
+            processed += saveGames(response.getResults()).size();
+
+            if (response.getNext() == null) {
+                break;
+            }
+        }
+
+        return processed;
+    }
+
+    private List<Game> saveGames(List<GameDTO> gameDTOS) {
         logger.atInfo().log("{} games fetched from RAWG !", gameDTOS.size());
 
         List<Game> gamesToSave = gameDTOS.stream().map(dto ->
@@ -62,17 +112,65 @@ public class RawgService {
                             existingGame.setRating(dto.getRating());
                             existingGame.setPlaytime(dto.getPlaytime());
                             existingGame.setReleased(dto.getReleased());
-                            existingGame.setGenres(dto.getGenres());
-                            existingGame.setTags(dto.getTags());
+                            existingGame.setGenres(new ArrayList<>(dto.getGenres()));
+                            existingGame.setTags(new ArrayList<>(dto.getTags()));
                             return existingGame;
                         })
-                        .orElseGet(() -> new Game(dto))
+                        .orElseGet(() -> mergeWithIgdbGame(dto).orElseGet(() -> new Game(dto)))
         ).toList();
 
-        gameRepository.saveAll(gamesToSave);
-        logger.atInfo().log("{} games processed (added/updated) !", gamesToSave.size());
+        gamesToSave.forEach(game -> game.setAdult(AdultContent.isAdult(game.getName(), game.getTags())));
+        flagEroticFromIgdb(gamesToSave);
+        List<Game> saved = gameRepository.saveAll(gamesToSave);
+        logger.atInfo().log("{} games processed (added/updated) !", saved.size());
 
-        return gamesToSave.size();
+        return saved;
+    }
+
+    private void flagEroticFromIgdb(List<Game> games) {
+        if (!igdbService.isEnabled()) {
+            return;
+        }
+        List<Game> candidates = games.stream().filter(game -> !game.isAdult() && game.getId() == null).toList();
+        if (candidates.isEmpty()) {
+            return;
+        }
+        try {
+            Set<String> erotic = igdbService.findEroticNames(candidates.stream().map(Game::getName).toList());
+            candidates.stream()
+                    .map(game -> Map.entry(game, IgdbService.normalizeName(game.getName())))
+                    .filter(entry -> entry.getValue().length() >= MIN_EROTIC_NAME_LENGTH && erotic.contains(entry.getValue()))
+                    .map(Map.Entry::getKey)
+                    .forEach(game -> game.setAdult(true));
+        } catch (RuntimeException e) {
+            logger.warn("IGDB erotic check failed: {}", e.getMessage());
+        }
+    }
+
+    private Optional<Game> mergeWithIgdbGame(GameDTO dto) {
+        String year = yearOf(dto.getReleased());
+        return gameRepository.findByRawgIdIsNullAndNameIgnoreCase(dto.getName()).stream()
+                .filter(game -> year == null || yearOf(game.getReleased()) == null || year.equals(yearOf(game.getReleased())))
+                .findFirst()
+                .map(game -> {
+                    game.setRawgId(dto.getRawgId());
+                    game.setName(dto.getName());
+                    if (dto.getBackgroundImage() != null) {
+                        game.setBackgroundImage(dto.getBackgroundImage());
+                    }
+                    game.setRating(dto.getRating());
+                    game.setPlaytime(dto.getPlaytime());
+                    if (dto.getReleased() != null) {
+                        game.setReleased(dto.getReleased());
+                    }
+                    game.setGenres(new ArrayList<>(dto.getGenres()));
+                    game.setTags(new ArrayList<>(dto.getTags()));
+                    return game;
+                });
+    }
+
+    private static String yearOf(String released) {
+        return released != null && released.length() >= 4 ? released.substring(0, 4) : null;
     }
 
     public Object searchGamesFullData(String search) {

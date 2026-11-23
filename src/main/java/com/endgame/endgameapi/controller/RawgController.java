@@ -32,4 +32,9 @@ public class RawgController {
         int processedCount = rawgService.feedGames(page, pageSize);
         return ResponseEntity.ok(processedCount);
     }
+
+    @GetMapping("/feed-recent")
+    public ResponseEntity<Integer> feedRecent(@RequestParam(defaultValue = "30") int days, @RequestParam(defaultValue = "5") int pages) {
+        return ResponseEntity.ok(rawgService.feedRecentGames(days, pages));
+    }
 }

@@ -1,5 +1,7 @@
 package com.endgame.endgameapi.controller;
 
+import com.endgame.endgameapi.dto.GameFiltersDto;
+import com.endgame.endgameapi.dto.GamePageDto;
 import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Game;
 import com.endgame.endgameapi.service.GameService;
@@ -33,6 +35,28 @@ public class GameController {
         return gameService.getTimeToBeat(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/filters")
+    public ResponseEntity<GameFiltersDto> getFilters() {
+        return ResponseEntity.ok(gameService.getFilters());
+    }
+
+    @GetMapping("/filters/search")
+    public ResponseEntity<GameFiltersDto> searchFilters(@RequestParam(name = "q", required = false) String query) {
+        return ResponseEntity.ok(gameService.searchFilters(query));
+    }
+
+    @GetMapping("/explore")
+    public ResponseEntity<GamePageDto> explore(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) List<String> genres,
+            @RequestParam(required = false) List<String> tags,
+            @RequestParam(defaultValue = "rating") String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "40") int size
+    ) {
+        return ResponseEntity.ok(gameService.explore(name, genres, tags, sort, page, size));
     }
 
     @GetMapping("/50R")
