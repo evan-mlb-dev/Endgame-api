@@ -56,6 +56,8 @@ public class UserGame {
 
     private LocalDate completedAt;
 
+    private LocalDate statusChangedAt;
+
     private LocalDateTime createdAt;
 
     @PrePersist

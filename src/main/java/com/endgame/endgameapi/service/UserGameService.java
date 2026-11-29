@@ -91,6 +91,7 @@ public class UserGameService {
         if (userGame.getStatus() != gameStatus) {
             userGame.setPosition(nextPosition(userGame.getUserId(), gameStatus));
             userGame.setCompletedAt(gameStatus == GameStatus.COMPLETED ? LocalDate.now() : null);
+            userGame.setStatusChangedAt(LocalDate.now());
         }
         userGame.setStatus(gameStatus);
     }
@@ -120,6 +121,7 @@ public class UserGameService {
                 .status(dto.status())
                 .position(nextPosition(userId, dto.status()))
                 .completedAt(dto.status() == GameStatus.COMPLETED ? LocalDate.now() : null)
+                .statusChangedAt(LocalDate.now())
                 .build();
         userGameRepository.save(newGame);
     }
