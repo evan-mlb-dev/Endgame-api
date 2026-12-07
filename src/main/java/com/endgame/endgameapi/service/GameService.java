@@ -196,7 +196,10 @@ public class GameService {
         }
         String term = name.trim();
         List<Game> local = gameRepository.findByNameContainingIgnoreCaseAndAdultFalseAndBannedFalse(term);
-        if (local.size() >= MIN_LOCAL_RESULTS || term.length() < MIN_EXTERNAL_TERM_LENGTH || !claimExternalSearch(term)) {
+        String normalizedTerm = normalize(term);
+        boolean exactMatch = local.stream().anyMatch(game -> normalize(game.getName()).equals(normalizedTerm));
+        boolean enoughLocal = local.size() >= MIN_LOCAL_RESULTS && exactMatch;
+        if (enoughLocal || term.length() < MIN_EXTERNAL_TERM_LENGTH || !claimExternalSearch(term)) {
             return local;
         }
 
@@ -205,7 +208,6 @@ public class GameService {
         importFromRawg(term).forEach(game -> results.putIfAbsent(game.getId(), game));
         importFromIgdb(term).forEach(game -> results.putIfAbsent(game.getId(), game));
 
-        String normalizedTerm = normalize(term);
         return results.values().stream()
                 .filter(game -> !game.isAdult() && !game.isBanned())
                 .sorted(Comparator.comparingInt(game -> relevance(normalize(game.getName()), normalizedTerm)))
