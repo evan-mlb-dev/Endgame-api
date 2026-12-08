@@ -16,7 +16,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "games")
+@Table(name = "games", indexes = {
+        @Index(name = "idx_games_rating", columnList = "rating"),
+        @Index(name = "idx_games_released", columnList = "released")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -43,13 +46,19 @@ public class Game {
 
 
     @ElementCollection
-    @CollectionTable(name = "game_genres", joinColumns = @JoinColumn(name = "game_id"))
+    @CollectionTable(name = "game_genres", joinColumns = @JoinColumn(name = "game_id"), indexes = {
+            @Index(name = "idx_game_genres_game_id", columnList = "game_id"),
+            @Index(name = "idx_game_genres_genre", columnList = "genre, game_id")
+    })
     @Column(name = "genre")
     @Builder.Default
     private List<String> genres = new ArrayList<>();
 
     @ElementCollection
-    @CollectionTable(name = "game_tags", joinColumns = @JoinColumn(name = "game_id"))
+    @CollectionTable(name = "game_tags", joinColumns = @JoinColumn(name = "game_id"), indexes = {
+            @Index(name = "idx_game_tags_game_id", columnList = "game_id"),
+            @Index(name = "idx_game_tags_tag", columnList = "tag, game_id")
+    })
     @Column(name = "tag")
     @Builder.Default
     private List<String> tags = new ArrayList<>();
