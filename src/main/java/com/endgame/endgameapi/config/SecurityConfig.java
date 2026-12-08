@@ -41,6 +41,7 @@ public class SecurityConfig {
                         // ------- PUBLIC -------
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/games/**").permitAll()
+                        .requestMatchers("/api/shows/**").permitAll()
 
                         // ------- LOCAL ONLY -------
                         .requestMatchers("/api/data/**").access(
