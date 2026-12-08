@@ -24,7 +24,7 @@ public interface GameRepository extends JpaRepository<Game, Long>, JpaSpecificat
 
     boolean existsById(Long id);
 
-    @Query(value = "SELECT * FROM games WHERE rating > 3.1 AND adult = false AND banned = false AND background_image IS NOT NULL ORDER BY RANDOM() LIMIT 50", nativeQuery = true)
+    @Query(value = "SELECT * FROM games WHERE rating > 3.1 AND adult = false AND banned = false AND background_image IS NOT NULL ORDER BY RANDOM() LIMIT 25", nativeQuery = true)
     List<Game> find50RandomGames();
 
     List<Game> findByNameContainingIgnoreCaseAndAdultFalseAndBannedFalse(String name);
