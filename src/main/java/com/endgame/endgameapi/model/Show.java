@@ -15,7 +15,8 @@ import java.util.List;
 @Entity
 @Table(name = "shows", indexes = {
         @Index(name = "idx_shows_type_rating", columnList = "type, rating"),
-        @Index(name = "idx_shows_type_released", columnList = "type, released")
+        @Index(name = "idx_shows_type_released", columnList = "type, released"),
+        @Index(name = "idx_shows_type_popularity", columnList = "type, popularity")
 })
 @Data
 @NoArgsConstructor
@@ -47,6 +48,8 @@ public class Show {
     private String coverImage;
 
     private Double rating;
+
+    private Integer popularity;
 
     private String released;
 

@@ -175,7 +175,7 @@ public class GameService {
         Sort order = switch (sort == null ? "" : sort) {
             case "newest" -> Sort.by(Sort.Order.desc("released"), Sort.Order.asc("id"));
             case "oldest" -> Sort.by(Sort.Order.asc("released"), Sort.Order.asc("id"));
-            default -> Sort.by(Sort.Order.desc("rating").nullsLast(), Sort.Order.asc("id"));
+            default -> Sort.by(Sort.Order.desc("popularity").nullsLast(), Sort.Order.desc("rating").nullsLast(), Sort.Order.asc("id"));
         };
         String releasedBefore = "newest".equals(sort) || "oldest".equals(sort) ? LocalDate.now().toString() : null;
 

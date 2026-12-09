@@ -41,6 +41,7 @@ public class AniListService {
                   bannerImage
                   startDate { year month day }
                   averageScore
+                  popularity
                   episodes
                   duration
                   format
@@ -160,6 +161,7 @@ public class AniListService {
         show.setCoverImage(cover);
         show.setBackgroundImage(media.bannerImage() != null ? media.bannerImage() : cover);
         show.setRating(media.averageScore() == null ? 0.0 : media.averageScore() / 20.0);
+        show.setPopularity(media.popularity());
         show.setReleased(formatDate(media.startDate()));
         show.setEpisodes(media.episodes());
         show.setEpisodeDuration(media.duration());
@@ -227,7 +229,7 @@ public class AniListService {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Media(Long id, Title title, CoverImage coverImage, String bannerImage, FuzzyDate startDate,
-                 Integer averageScore, Integer episodes, Integer duration, String format, List<String> genres,
+                 Integer averageScore, Integer popularity, Integer episodes, Integer duration, String format, List<String> genres,
                  Boolean isAdult, List<Tag> tags, Relations relations) {
     }
 

@@ -111,6 +111,7 @@ public class RawgService {
                             existingGame.setName(dto.getName());
                             existingGame.setBackgroundImage(dto.getBackgroundImage());
                             existingGame.setRating(dto.getRating());
+                            existingGame.setPopularity(dto.getAdded());
                             existingGame.setPlaytime(dto.getPlaytime());
                             existingGame.setReleased(dto.getReleased());
                             existingGame.setGenres(new ArrayList<>(dto.getGenres()));
@@ -160,6 +161,7 @@ public class RawgService {
                         game.setBackgroundImage(dto.getBackgroundImage());
                     }
                     game.setRating(dto.getRating());
+                    game.setPopularity(dto.getAdded());
                     game.setPlaytime(dto.getPlaytime());
                     if (dto.getReleased() != null) {
                         game.setReleased(dto.getReleased());

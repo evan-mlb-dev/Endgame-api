@@ -135,6 +135,7 @@ public class TmdbService {
         show.setBackgroundImage(details.backdropPath() != null ? BACKDROP_URL + details.backdropPath() : poster);
         boolean rated = details.voteAverage() != null && details.voteCount() != null && details.voteCount() >= MIN_VOTES_FOR_RATING;
         show.setRating(rated ? details.voteAverage() / 2.0 : 0.0);
+        show.setPopularity(details.voteCount());
         show.setReleased(details.firstAirDate() == null || details.firstAirDate().isBlank() ? null : details.firstAirDate());
         show.setEpisodes(details.numberOfEpisodes());
         show.setEpisodeDuration(episodeRuntime(details));

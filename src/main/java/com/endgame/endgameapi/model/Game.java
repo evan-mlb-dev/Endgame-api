@@ -20,7 +20,8 @@ import java.util.List;
 @Table(name = "games", indexes = {
         @Index(name = "idx_games_rating", columnList = "rating"),
         @Index(name = "idx_games_released", columnList = "released"),
-        @Index(name = "idx_games_name_key", columnList = "nameKey")
+        @Index(name = "idx_games_name_key", columnList = "nameKey"),
+        @Index(name = "idx_games_popularity", columnList = "popularity")
 })
 @Data
 @NoArgsConstructor
@@ -45,6 +46,8 @@ public class Game {
     private String backgroundImage;
 
     private Double rating;
+
+    private Integer popularity;
 
 
     @ElementCollection
@@ -96,6 +99,7 @@ public class Game {
         this.name = dto.getName();
         this.backgroundImage = dto.getBackgroundImage();
         this.rating = dto.getRating();
+        this.popularity = dto.getAdded();
         this.playtime = dto.getPlaytime();
         this.released = dto.getReleased();
         this.genres = new ArrayList<>(dto.getGenres());

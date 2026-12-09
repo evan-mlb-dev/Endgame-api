@@ -27,6 +27,9 @@ public class GameDTO {
     @JsonProperty("rating")
     private Double rating;
 
+    @JsonProperty("added")
+    private Integer added;
+
     @JsonProperty("playtime")
     private int playtime;
 

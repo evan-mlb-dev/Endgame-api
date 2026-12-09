@@ -132,7 +132,7 @@ public class ShowService {
         int pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         Sort order = "newest".equals(sort)
                 ? Sort.by(Sort.Order.desc("released"), Sort.Order.asc("id"))
-                : Sort.by(Sort.Order.desc("rating").nullsLast(), Sort.Order.asc("id"));
+                : Sort.by(Sort.Order.desc("popularity").nullsLast(), Sort.Order.desc("rating").nullsLast(), Sort.Order.asc("id"));
         String releasedBefore = "newest".equals(sort) ? LocalDate.now().toString() : null;
         Page<Show> result = showRepository.findAll(
                 ShowSpecifications.explore(type, name,
