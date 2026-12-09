@@ -20,6 +20,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -80,14 +83,14 @@ public class ShowService {
             return random(type);
         }
         String term = name.trim();
-        List<Show> local = showRepository.searchByName(type.name(), SearchText.containsPattern(term));
+        List<Show> local = showRepository.searchByNameAllSeasons(type.name(), SearchText.containsPattern(term));
         String normalizedTerm = normalize(term);
         boolean exactMatch = local.stream().anyMatch(show -> normalize(show.getName()).equals(normalizedTerm)
                 || normalize(show.getAltName()).equals(normalizedTerm));
         boolean enoughLocal = local.size() >= MIN_LOCAL_RESULTS && exactMatch;
         boolean externalAvailable = type == ShowType.ANIME || tmdbService.isConfigured();
         if (!externalAvailable || enoughLocal || term.length() < MIN_EXTERNAL_TERM_LENGTH || !claimExternalSearch(type, term)) {
-            return sortByRelevance(local, normalizedTerm);
+            return groupRoots(sortByRelevance(local, normalizedTerm));
         }
 
         Map<Long, Show> results = new LinkedHashMap<>();
@@ -100,9 +103,29 @@ public class ShowService {
         } catch (RuntimeException e) {
             logger.warn("{} external search failed for '{}': {}", type, term, e.getMessage());
         }
-        return sortByRelevance(results.values().stream()
+        return groupRoots(sortByRelevance(results.values().stream()
                 .filter(show -> !show.isAdult() && !show.isBanned())
-                .toList(), normalizedTerm);
+                .toList(), normalizedTerm));
+    }
+
+    private List<Show> groupRoots(List<Show> shows) {
+        if (shows.isEmpty()) {
+            return shows;
+        }
+        Map<Long, Show> reloaded = new HashMap<>();
+        showRepository.findAllById(shows.stream().map(Show::getId).toList())
+                .forEach(show -> reloaded.put(show.getId(), show));
+        Set<Long> rootIds = new LinkedHashSet<>();
+        for (Show show : shows) {
+            Show fresh = reloaded.getOrDefault(show.getId(), show);
+            rootIds.add(fresh.getGroupRootId() != null ? fresh.getGroupRootId() : fresh.getId());
+        }
+        Map<Long, Show> roots = new HashMap<>();
+        showRepository.findAllById(rootIds).forEach(show -> roots.put(show.getId(), show));
+        return rootIds.stream()
+                .map(roots::get)
+                .filter(show -> show != null && !show.isAdult() && !show.isBanned())
+                .toList();
     }
 
     public ShowPageDto explore(ShowType type, String name, List<String> genres, List<String> tags, String sort, int page, int size) {

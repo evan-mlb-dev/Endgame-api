@@ -56,6 +56,20 @@ public class Show {
 
     private String format;
 
+    @JsonIgnore
+    private Long prequelAnilistId;
+
+    @JsonIgnore
+    private Long groupRootId;
+
+    @JsonIgnore
+    private Integer groupEpisodes;
+
+    @JsonIgnore
+    private Integer groupRuntimeMinutes;
+
+    private Integer seasons;
+
     @ElementCollection
     @CollectionTable(name = "show_genres", joinColumns = @JoinColumn(name = "show_id"), indexes = {
             @Index(name = "idx_show_genres_show_id", columnList = "show_id"),
@@ -97,8 +111,15 @@ public class Show {
         return seconds == null ? null : Math.round(seconds / 3600f);
     }
 
+    public Integer getEpisodes() {
+        return groupEpisodes != null && groupEpisodes > 0 ? groupEpisodes : episodes;
+    }
+
     @JsonIgnore
     public Integer getRuntimeSeconds() {
+        if (groupRuntimeMinutes != null && groupRuntimeMinutes > 0) {
+            return groupRuntimeMinutes * 60;
+        }
         if (episodes == null || episodeDuration == null || episodes <= 0 || episodeDuration <= 0) {
             return null;
         }

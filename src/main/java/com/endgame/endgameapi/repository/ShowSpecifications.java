@@ -21,6 +21,7 @@ public final class ShowSpecifications {
             predicates.add(cb.isFalse(root.get("adult")));
             predicates.add(cb.isFalse(root.get("banned")));
             predicates.add(cb.isNotNull(root.get("backgroundImage")));
+            predicates.add(cb.or(cb.isNull(root.get("groupRootId")), cb.equal(root.get("groupRootId"), root.get("id"))));
             if (name != null && !name.isBlank()) {
                 String pattern = SearchText.containsPattern(name);
                 predicates.add(cb.or(
