@@ -54,9 +54,10 @@ public class GameController {
             @RequestParam(required = false) List<String> tags,
             @RequestParam(defaultValue = "rating") String sort,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "40") int size
+            @RequestParam(defaultValue = "40") int size,
+            @RequestParam(defaultValue = "0") int seed
     ) {
-        return ResponseEntity.ok(gameService.explore(name, genres, tags, sort, page, size));
+        return ResponseEntity.ok(gameService.explore(name, genres, tags, sort, page, size, seed));
     }
 
     @GetMapping("/50R")

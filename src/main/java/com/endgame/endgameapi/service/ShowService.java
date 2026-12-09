@@ -6,6 +6,7 @@ import com.endgame.endgameapi.dto.ShowPageDto;
 import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Show;
 import com.endgame.endgameapi.model.ShowType;
+import com.endgame.endgameapi.repository.RandomOrder;
 import com.endgame.endgameapi.repository.SearchText;
 import com.endgame.endgameapi.repository.ShowRepository;
 import com.endgame.endgameapi.repository.ShowSpecifications;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -128,17 +130,18 @@ public class ShowService {
                 .toList();
     }
 
-    public ShowPageDto explore(ShowType type, String name, List<String> genres, List<String> tags, String sort, int page, int size) {
+    public ShowPageDto explore(ShowType type, String name, List<String> genres, List<String> tags, String sort, int page, int size, int seed) {
         int pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         Sort order = "newest".equals(sort)
                 ? Sort.by(Sort.Order.desc("released"), Sort.Order.asc("id"))
-                : Sort.by(Sort.Order.desc("popularity").nullsLast(), Sort.Order.desc("rating").nullsLast(), Sort.Order.asc("id"));
+                : "random".equals(sort) ? Sort.unsorted() : Sort.by(Sort.Order.desc("popularity").nullsLast(), Sort.Order.desc("rating").nullsLast(), Sort.Order.asc("id"));
         String releasedBefore = "newest".equals(sort) ? LocalDate.now().toString() : null;
+        Specification<Show> filter = ShowSpecifications.explore(type, name,
+                genres == null ? List.of() : genres,
+                tags == null ? List.of() : tags,
+                releasedBefore);
         Page<Show> result = showRepository.findAll(
-                ShowSpecifications.explore(type, name,
-                        genres == null ? List.of() : genres,
-                        tags == null ? List.of() : tags,
-                        releasedBefore),
+                "random".equals(sort) ? filter.and(RandomOrder.seeded(seed)) : filter,
                 PageRequest.of(Math.max(page, 0), pageSize, order));
         return new ShowPageDto(result.getContent(), result.getNumber(), result.hasNext(), result.getTotalElements());
     }

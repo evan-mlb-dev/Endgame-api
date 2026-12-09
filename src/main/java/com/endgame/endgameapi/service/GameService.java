@@ -7,6 +7,7 @@ import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Game;
 import com.endgame.endgameapi.repository.GameNames;
 import com.endgame.endgameapi.repository.GameRepository;
+import com.endgame.endgameapi.repository.RandomOrder;
 import com.endgame.endgameapi.repository.SearchText;
 import com.endgame.endgameapi.repository.GameSpecifications;
 import org.slf4j.Logger;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -170,17 +172,19 @@ public class GameService {
         return new GameFiltersDto(genres, tags);
     }
 
-    public GamePageDto explore(String name, List<String> genres, List<String> tags, String sort, int page, int size) {
+    public GamePageDto explore(String name, List<String> genres, List<String> tags, String sort, int page, int size, int seed) {
         int pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         Sort order = switch (sort == null ? "" : sort) {
             case "newest" -> Sort.by(Sort.Order.desc("released"), Sort.Order.asc("id"));
             case "oldest" -> Sort.by(Sort.Order.asc("released"), Sort.Order.asc("id"));
+            case "random" -> Sort.unsorted();
             default -> Sort.by(Sort.Order.desc("popularity").nullsLast(), Sort.Order.desc("rating").nullsLast(), Sort.Order.asc("id"));
         };
         String releasedBefore = "newest".equals(sort) || "oldest".equals(sort) ? LocalDate.now().toString() : null;
 
+        Specification<Game> filter = GameSpecifications.explore(name, clean(genres), clean(tags), releasedBefore);
         Page<Game> result = gameRepository.findAll(
-                GameSpecifications.explore(name, clean(genres), clean(tags), releasedBefore),
+                "random".equals(sort) ? filter.and(RandomOrder.seeded(seed)) : filter,
                 PageRequest.of(Math.max(page, 0), pageSize, order)
         );
         return new GamePageDto(result.getContent(), result.getNumber(), result.hasNext(), result.getTotalElements());

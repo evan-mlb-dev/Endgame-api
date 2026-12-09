@@ -65,8 +65,9 @@ public class ShowController {
             @RequestParam(required = false) List<String> tags,
             @RequestParam(defaultValue = "rating") String sort,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "25") int size
+            @RequestParam(defaultValue = "25") int size,
+            @RequestParam(defaultValue = "0") int seed
     ) {
-        return ResponseEntity.ok(showService.explore(ShowType.fromPath(type), name, genres, tags, sort, page, size));
+        return ResponseEntity.ok(showService.explore(ShowType.fromPath(type), name, genres, tags, sort, page, size, seed));
     }
 }
