@@ -27,7 +27,9 @@ public interface GameRepository extends JpaRepository<Game, Long>, JpaSpecificat
     @Query(value = "SELECT * FROM games WHERE rating > 3.1 AND adult = false AND banned = false AND background_image IS NOT NULL ORDER BY RANDOM() LIMIT 25", nativeQuery = true)
     List<Game> find50RandomGames();
 
-    List<Game> findByNameContainingIgnoreCaseAndAdultFalseAndBannedFalse(String name);
+    @Query(value = "SELECT * FROM games WHERE adult = false AND banned = false AND "
+            + SearchText.FOLD_PREFIX + "name" + SearchText.FOLD_SUFFIX + " LIKE :pattern", nativeQuery = true)
+    List<Game> searchByName(@Param("pattern") String pattern);
 
     List<Game> findByIdIn(List<Long> gameIds);
 

@@ -25,8 +25,10 @@ public interface ShowRepository extends JpaRepository<Show, Long>, JpaSpecificat
     @Query(value = "SELECT * FROM shows WHERE type = :type AND rating > 3.3 AND adult = false AND banned = false AND background_image IS NOT NULL ORDER BY RANDOM() LIMIT 25", nativeQuery = true)
     List<Show> findRandom(@Param("type") String type);
 
-    @Query("SELECT s FROM Show s WHERE s.type = :type AND s.adult = false AND s.banned = false AND (LOWER(s.name) LIKE LOWER(CONCAT('%', :term, '%')) OR LOWER(s.altName) LIKE LOWER(CONCAT('%', :term, '%')))")
-    List<Show> searchByName(@Param("type") ShowType type, @Param("term") String term);
+    @Query(value = "SELECT * FROM shows WHERE type = :type AND adult = false AND banned = false AND ("
+            + SearchText.FOLD_PREFIX + "name" + SearchText.FOLD_SUFFIX + " LIKE :pattern OR "
+            + SearchText.FOLD_PREFIX + "alt_name" + SearchText.FOLD_SUFFIX + " LIKE :pattern)", nativeQuery = true)
+    List<Show> searchByName(@Param("type") String type, @Param("pattern") String pattern);
 
     @Query(value = "SELECT g.genre AS name, COUNT(*) AS count FROM show_genres g JOIN shows s ON s.id = g.show_id WHERE s.type = :type AND s.adult = false AND s.banned = false GROUP BY g.genre ORDER BY count DESC", nativeQuery = true)
     List<GameRepository.FacetCount> countGenres(@Param("type") String type);

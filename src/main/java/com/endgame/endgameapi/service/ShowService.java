@@ -6,6 +6,7 @@ import com.endgame.endgameapi.dto.ShowPageDto;
 import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Show;
 import com.endgame.endgameapi.model.ShowType;
+import com.endgame.endgameapi.repository.SearchText;
 import com.endgame.endgameapi.repository.ShowRepository;
 import com.endgame.endgameapi.repository.ShowSpecifications;
 import org.slf4j.Logger;
@@ -79,7 +80,7 @@ public class ShowService {
             return random(type);
         }
         String term = name.trim();
-        List<Show> local = showRepository.searchByName(type, term);
+        List<Show> local = showRepository.searchByName(type.name(), SearchText.containsPattern(term));
         String normalizedTerm = normalize(term);
         boolean exactMatch = local.stream().anyMatch(show -> normalize(show.getName()).equals(normalizedTerm)
                 || normalize(show.getAltName()).equals(normalizedTerm));
@@ -168,7 +169,7 @@ public class ShowService {
     }
 
     private static String normalize(String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        return SearchText.fold(value).replaceAll("[^a-z0-9]", "");
     }
 
     private boolean claimExternalSearch(ShowType type, String term) {

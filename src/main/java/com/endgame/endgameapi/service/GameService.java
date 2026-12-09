@@ -6,6 +6,7 @@ import com.endgame.endgameapi.dto.GamePageDto;
 import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Game;
 import com.endgame.endgameapi.repository.GameRepository;
+import com.endgame.endgameapi.repository.SearchText;
 import com.endgame.endgameapi.repository.GameSpecifications;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -194,7 +195,7 @@ public class GameService {
             return gameRepository.find50RandomGames();
         }
         String term = name.trim();
-        List<Game> local = gameRepository.findByNameContainingIgnoreCaseAndAdultFalseAndBannedFalse(term);
+        List<Game> local = gameRepository.searchByName(SearchText.containsPattern(term));
         String normalizedTerm = normalize(term);
         boolean exactMatch = local.stream().anyMatch(game -> normalize(game.getName()).equals(normalizedTerm));
         boolean enoughLocal = local.size() >= MIN_LOCAL_RESULTS && exactMatch;
@@ -221,7 +222,7 @@ public class GameService {
     }
 
     private static String normalize(String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        return SearchText.fold(value).replaceAll("[^a-z0-9]", "");
     }
 
     private boolean claimExternalSearch(String term) {

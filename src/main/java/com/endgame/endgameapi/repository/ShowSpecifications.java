@@ -8,7 +8,6 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 
 public final class ShowSpecifications {
 
@@ -23,10 +22,10 @@ public final class ShowSpecifications {
             predicates.add(cb.isFalse(root.get("banned")));
             predicates.add(cb.isNotNull(root.get("backgroundImage")));
             if (name != null && !name.isBlank()) {
-                String pattern = "%" + name.trim().toLowerCase(Locale.ROOT) + "%";
+                String pattern = SearchText.containsPattern(name);
                 predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("name")), pattern),
-                        cb.like(cb.lower(root.get("altName")), pattern)
+                        cb.like(SearchText.fold(cb, root.get("name")), pattern),
+                        cb.like(SearchText.fold(cb, root.get("altName")), pattern)
                 ));
             }
             for (String genre : genres) {
