@@ -20,7 +20,9 @@ public interface GameRepository extends JpaRepository<Game, Long>, JpaSpecificat
 
     List<Game> findByNameIgnoreCase(String name);
 
-    List<Game> findByRawgIdIsNullAndNameIgnoreCase(String name);
+    List<Game> findByRawgIdIsNullAndNameKey(String nameKey);
+
+    List<Game> findByNameKey(String nameKey);
 
     boolean existsById(Long id);
 

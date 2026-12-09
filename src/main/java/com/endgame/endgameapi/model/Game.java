@@ -1,5 +1,6 @@
 package com.endgame.endgameapi.model;
 
+import com.endgame.endgameapi.repository.GameNames;
 import com.endgame.endgameapi.controller.RawgController;
 import com.endgame.endgameapi.dto.GameDTO;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -18,7 +19,8 @@ import java.util.List;
 @Entity
 @Table(name = "games", indexes = {
         @Index(name = "idx_games_rating", columnList = "rating"),
-        @Index(name = "idx_games_released", columnList = "released")
+        @Index(name = "idx_games_released", columnList = "released"),
+        @Index(name = "idx_games_name_key", columnList = "nameKey")
 })
 @Data
 @NoArgsConstructor
@@ -84,6 +86,9 @@ public class Game {
     @JsonIgnore
     private LocalDateTime timeToBeatCheckedAt;
 
+    @JsonIgnore
+    private String nameKey;
+
     private LocalDateTime createdAt;
 
     public Game(GameDTO dto) {
@@ -100,5 +105,11 @@ public class Game {
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
+        nameKey = GameNames.key(name);
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        nameKey = GameNames.key(name);
     }
 }

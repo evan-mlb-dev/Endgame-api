@@ -3,6 +3,7 @@ package com.endgame.endgameapi.service;
 import com.endgame.endgameapi.dto.GameDTO;
 import com.endgame.endgameapi.dto.RawgResponseDTO;
 import com.endgame.endgameapi.model.Game;
+import com.endgame.endgameapi.repository.GameNames;
 import com.endgame.endgameapi.repository.GameRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -149,7 +150,7 @@ public class RawgService {
 
     private Optional<Game> mergeWithIgdbGame(GameDTO dto) {
         String year = yearOf(dto.getReleased());
-        return gameRepository.findByRawgIdIsNullAndNameIgnoreCase(dto.getName()).stream()
+        return gameRepository.findByRawgIdIsNullAndNameKey(GameNames.key(dto.getName())).stream()
                 .filter(game -> year == null || yearOf(game.getReleased()) == null || year.equals(yearOf(game.getReleased())))
                 .findFirst()
                 .map(game -> {

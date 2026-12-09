@@ -5,6 +5,7 @@ import com.endgame.endgameapi.dto.GameFiltersDto;
 import com.endgame.endgameapi.dto.GamePageDto;
 import com.endgame.endgameapi.dto.TimeToBeatDto;
 import com.endgame.endgameapi.model.Game;
+import com.endgame.endgameapi.repository.GameNames;
 import com.endgame.endgameapi.repository.GameRepository;
 import com.endgame.endgameapi.repository.SearchText;
 import com.endgame.endgameapi.repository.GameSpecifications;
@@ -271,7 +272,7 @@ public class GameService {
 
     private boolean existsInCatalogue(IgdbService.IgdbSearchResult result) {
         String year = yearOf(result.released());
-        return gameRepository.findByNameIgnoreCase(result.name()).stream()
+        return gameRepository.findByNameKey(GameNames.key(result.name())).stream()
                 .anyMatch(game -> year == null || yearOf(game.getReleased()) == null || year.equals(yearOf(game.getReleased())));
     }
 
