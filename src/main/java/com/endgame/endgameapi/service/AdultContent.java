@@ -11,7 +11,7 @@ public final class AdultContent {
     private static final int MIN_TAG_SIGNALS = 2;
 
     private static final Pattern ADULT_NAME = Pattern.compile(
-            "(\\b(milf|hentai|futa|porn|nsfw|sex|sexy|erotic|lewd|goon\\w*|ecchi|nude|naked|uncensored|waifus?|harem|boobs?|furry|hot girls?|succubus|panty|busty|butts|pretty girls|lust|fetish|kinks?|rape\\w*)\\b)|18\\+",
+            "(\\b(milf|hentai|futa|porn|nsfw|sex|sexy|erotic|lewd|goon\\w*|ecchi|nude|naked|uncensored|waifus?|harem|boobs?|furry|hot girls?|succubus|panty|busty|butts|pretty girls|lust|fetish|kinks?|rape\\w*|creampie\\w*|cum|cumming|cumshot\\w*|bukkake|ahegao|oppai|tits|titties|titty|pussy|pussies|horny|sluts?|slutty|whores?|gangbang|orgy|orgies|nympho\\w*|yiff|onlyfans|stripper\\w*|netorare|ntr|incest|thicc|bimbo\\w*|cuck\\w*|dominatrix)\\b)|18\\+",
             Pattern.CASE_INSENSITIVE
     );
     private static final Pattern STRONG_TAG = Pattern.compile(
