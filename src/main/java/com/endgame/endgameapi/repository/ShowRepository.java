@@ -66,9 +66,13 @@ public interface ShowRepository extends JpaRepository<Show, Long>, JpaSpecificat
     @Query(value = "SELECT g.genre AS name, COUNT(*) AS count FROM show_genres g JOIN shows s ON s.id = g.show_id WHERE s.type = :type AND s.adult = false AND s.banned = false GROUP BY g.genre ORDER BY count DESC", nativeQuery = true)
     List<GameRepository.FacetCount> countGenres(@Param("type") String type);
 
-    @Query(value = "SELECT t.tag AS name, COUNT(*) AS count FROM show_tags t JOIN shows s ON s.id = t.show_id WHERE s.type = :type AND s.adult = false AND s.banned = false GROUP BY t.tag ORDER BY count DESC LIMIT :limit", nativeQuery = true)
+    @Modifying
+    @Query(value = "DELETE FROM show_tags WHERE lower(tag) IN " + ShowTags.BLOCKED_SQL, nativeQuery = true)
+    int deleteBlockedTags();
+
+    @Query(value = "SELECT t.tag AS name, COUNT(*) AS count FROM show_tags t JOIN shows s ON s.id = t.show_id WHERE s.type = :type AND s.adult = false AND s.banned = false AND lower(t.tag) NOT IN " + ShowTags.BLOCKED_SQL + " GROUP BY t.tag ORDER BY count DESC LIMIT :limit", nativeQuery = true)
     List<GameRepository.FacetCount> countTopTags(@Param("type") String type, @Param("limit") int limit);
 
-    @Query(value = "SELECT t.tag AS name, COUNT(*) AS count FROM show_tags t JOIN shows s ON s.id = t.show_id WHERE s.type = :type AND s.adult = false AND s.banned = false AND t.tag ILIKE :pattern GROUP BY t.tag ORDER BY count DESC LIMIT :limit", nativeQuery = true)
+    @Query(value = "SELECT t.tag AS name, COUNT(*) AS count FROM show_tags t JOIN shows s ON s.id = t.show_id WHERE s.type = :type AND s.adult = false AND s.banned = false AND t.tag ILIKE :pattern AND lower(t.tag) NOT IN " + ShowTags.BLOCKED_SQL + " GROUP BY t.tag ORDER BY count DESC LIMIT :limit", nativeQuery = true)
     List<GameRepository.FacetCount> searchTags(@Param("type") String type, @Param("pattern") String pattern, @Param("limit") int limit);
 }

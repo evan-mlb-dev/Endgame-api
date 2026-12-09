@@ -3,6 +3,7 @@ package com.endgame.endgameapi.service;
 import com.endgame.endgameapi.model.Show;
 import com.endgame.endgameapi.model.ShowType;
 import com.endgame.endgameapi.repository.ShowRepository;
+import com.endgame.endgameapi.repository.ShowTags;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.slf4j.Logger;
@@ -27,6 +28,7 @@ public class AniListService {
     private static final int MAX_TAGS = 10;
     private static final long REQUEST_INTERVAL_MS = 2100;
     private static final Set<String> SKIPPED_FORMATS = Set.of("MUSIC");
+    private static final List<String> SKIPPED_TAG_CATEGORIES = List.of("Cast", "Sexual Content", "Technical");
     private static final Set<String> SEASON_FORMATS = Set.of("TV", "TV_SHORT", "ONA");
     private static final String QUERY = """
             query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $status: MediaStatus) {
@@ -44,7 +46,7 @@ public class AniListService {
                   format
                   genres
                   isAdult
-                  tags { name rank isAdult isMediaSpoiler }
+                  tags { name rank category isAdult isMediaSpoiler }
                   relations { edges { relationType node { id type format } } }
                 }
               }
@@ -99,6 +101,7 @@ public class AniListService {
     }
 
     private void regroup() {
+        showRepository.deleteBlockedTags();
         showRepository.clearAnimeGroups();
         showRepository.assignAnimeGroupRoots();
         showRepository.aggregateAnimeGroups();
@@ -165,11 +168,19 @@ public class AniListService {
         show.setTags(new ArrayList<>(media.tags() == null ? List.of() : media.tags().stream()
                 .filter(tag -> tag.rank() != null && tag.rank() >= MIN_TAG_RANK)
                 .filter(tag -> !Boolean.TRUE.equals(tag.isAdult()) && !Boolean.TRUE.equals(tag.isMediaSpoiler()))
+                .filter(AniListService::isDisplayableTag)
                 .limit(MAX_TAGS)
                 .map(Tag::name)
                 .toList()));
         show.setAdult(Boolean.TRUE.equals(media.isAdult()));
         show.setPrequelAnilistId(prequel(media));
+    }
+
+    private static boolean isDisplayableTag(Tag tag) {
+        if (ShowTags.isBlocked(tag.name())) {
+            return false;
+        }
+        return tag.category() == null || SKIPPED_TAG_CATEGORIES.stream().noneMatch(tag.category()::startsWith);
     }
 
     private static Long prequel(Media media) {
@@ -245,6 +256,6 @@ public class AniListService {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Tag(String name, Integer rank, Boolean isAdult, Boolean isMediaSpoiler) {
+    record Tag(String name, Integer rank, String category, Boolean isAdult, Boolean isMediaSpoiler) {
     }
 }

@@ -1,6 +1,7 @@
 package com.endgame.endgameapi.scheduler;
 
 import com.endgame.endgameapi.repository.GameNames;
+import com.endgame.endgameapi.repository.ShowTags;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -49,13 +50,14 @@ public class GameDedupeJob {
 
     public synchronized void run() {
         try {
+            int tags = jdbcTemplate.update("DELETE FROM show_tags WHERE lower(tag) IN " + ShowTags.BLOCKED_SQL);
             int keyed = jdbcTemplate.update("UPDATE games SET name_key = " + GameNames.KEY_SQL + " WHERE name_key IS NULL");
             List<Long> duplicates = findDuplicates();
             if (!duplicates.isEmpty()) {
                 jdbcTemplate.batchUpdate("UPDATE games SET banned = true WHERE id = ?",
                         duplicates.stream().map(id -> new Object[]{id}).toList());
             }
-            logger.info("Game dedupe: {} names keyed, {} duplicates hidden", keyed, duplicates.size());
+            logger.info("Game dedupe: {} names keyed, {} duplicates hidden, {} blocked tags removed", keyed, duplicates.size(), tags);
         } catch (RuntimeException e) {
             logger.error("Game dedupe failed: {}", e.getMessage());
         }
